@@ -66,6 +66,17 @@ th{background:var(--ok)}
 .btn{display:inline-block;padding:10px 16px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px}
 .btn.call{background:var(--head);color:#2b2118}
 .btn.map{border:2px solid var(--head);color:var(--text)}
+
+button.btn{font:inherit;font-weight:700;cursor:pointer;border:none;transition:transform .12s,opacity .2s}
+button.btn:active{transform:scale(.96)}
+button.btn.call{background:var(--head);color:#2b2118}
+button.btn.map{border:2px solid var(--head);background:transparent;color:var(--text)}
+.sheet-list{list-style:none;margin:8px 0;padding:0}
+.sheet-list li{padding:9px 4px;border-bottom:1px solid var(--line);font-size:18px}
+body.sheet-mode .choose,body.sheet-mode .hint,body.sheet-mode #self,body.sheet-mode #fam,body.sheet-mode #advice{display:none!important}
+.pick{display:flex;gap:8px;align-items:center;font-weight:700;margin:6px 0 10px;cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--head)}
+.doc.sel{border:2px solid var(--head)}
 .hidden{display:none}
 @media print{
 :root{--bg:#fff;--card:#fff;--text:#000;--muted:#333;--line:#999;--ok:#fff}
@@ -75,6 +86,9 @@ body{font-size:13pt}
 .result{border:1px solid #000}
 table{min-width:0;font-size:10pt}
 .scroll{overflow:visible}
+ul.list.has-checked li:not(.on){display:none}
+#docs.has-pick .doc:not(.sel){display:none}
+ul.list li label{border-bottom:1px solid #999}
 }
 </style>
 </head>
@@ -100,6 +114,19 @@ table{min-width:0;font-size:10pt}
     <div class="result" aria-live="polite"></div>
   </section>
 
+  <section id="sheet" class="card hidden">
+    <div class="title"><h2 id="sh-title"></h2><span id="sh-date"></span></div>
+    <p class="result" id="sh-sum"></p>
+    <ul class="sheet-list" id="sh-list"></ul>
+    <p class="msg">認知症は、早期受診・早期診断・早期治療が大切です。<br>ここにあげたサインのうち思い当たるものがあれば、まずは相談を！</p>
+    <div class="btns noprint" style="margin-top:12px">
+      <!--PRINTBTN--><button class="btn call" id="pr">🖨 印刷する</button><!--/PRINTBTN-->
+      <button class="btn map" id="cp">テキストをコピー</button>
+      <button class="btn map" id="bk">入力に戻る</button>
+    </div>
+    <p class="note noprint" id="cpmsg" aria-live="polite"></p>
+  </section>
+
   <div id="advice" class="hidden">
     <p class="msg">認知症は、早期受診・早期診断・早期治療が大切です。<br>ここにあげたサインのうち思い当たるものがあれば、まずは相談を！</p>
   </div>
@@ -116,12 +143,12 @@ table{min-width:0;font-size:10pt}
 
   <section class="card">
     <h3>＜七尾市内のサポート医一覧＞</h3>
-    <p class="note noprint">気になる医療機関は、そのまま電話や地図で開けます。</p>
+    <p class="note noprint">印刷に載せるサポート医にチェックを入れてください（未選択のときは全員が印刷されます）。電話や地図もそのまま開けます。</p>
     <div id="docs" class="docs"></div>
     <p class="note">※お電話の前に、各医療機関の最新情報をご確認ください。</p>
   </section>
 
-  <p class="note noprint" style="text-align:center">印刷・PDF保存は、画面上部の「エクスポート → PDF」をご利用ください。</p>
+  
 </div>
 
 <script>
@@ -134,15 +161,58 @@ for(const k of ["self","fam"]){
   ul.innerHTML=items[k].map(t=>`<li><label><input type="checkbox"><span>${t}</span></label></li>`).join("");
   const upd=()=>{
     const n=ul.querySelectorAll("input:checked").length;
+    ul.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.querySelector("input").checked));
+    ul.classList.toggle("has-checked",n>0);
     res.textContent = n===0 ? "当てはまる項目にチェックを入れてください。" :
       `${n}個チェックされています。思い当たるサインがあれば、下記の相談先へまずご相談ください。`;
   };
   ul.addEventListener("change",upd); upd();
+  res.insertAdjacentHTML("afterend",'<div class="btns noprint" style="margin-top:12px"><button class="btn call" data-mk="'+k+'">チェック結果シートを作成する</button><button class="btn map" data-clr="'+k+'">入力をクリア</button></div>');
 }
+const names={self:"自分のための認知症チェック結果",fam:"ご家族のための認知症チェック結果"};
+let lastText="";
+function checkedOf(k){return [...document.querySelectorAll("#"+k+" input")].map((i,x)=>i.checked?items[k][x]:null).filter(Boolean);}
+function makeSheet(k){
+  const got=checkedOf(k), total=items[k].length;
+  const d=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
+  document.getElementById("sh-title").textContent=names[k];
+  document.getElementById("sh-date").textContent="記入日："+d;
+  document.getElementById("sh-sum").textContent=got.length?`${total}項目中 ${got.length}項目にチェックがありました。`:"チェックされた項目はありません。";
+  document.getElementById("sh-list").innerHTML=got.map(t=>`<li>☑ ${t}</li>`).join("");
+  lastText=[names[k],"記入日："+d,"",...got.map(t=>"☑ "+t),"",`（${total}項目中 ${got.length}項目）`,"","【相談先】","・かかりつけ医","・七尾市地域包括支援センター（七尾市社会福祉協議会内）TEL:0767-53-5789","・能登認知症疾患医療センター（公立能登総合病院精神センター）TEL:0767-54-0089"].join("\n");
+  document.body.classList.add("sheet-mode");
+  document.getElementById("sheet").classList.remove("hidden");
+  document.getElementById("cpmsg").textContent="";
+  window.scrollTo(0,0);
+}
+function docText(){
+  const sel=[...document.querySelectorAll("#docs .doc.sel")];
+  if(!sel.length)return "";
+  return "\n\n【サポート医】\n"+sel.map(d=>"・"+d.querySelector(".cl").textContent+"（"+d.querySelector(".dr").textContent+"）"+d.querySelector(".ad").textContent+" "+d.querySelector(".tel").textContent).join("\n");
+}
+document.addEventListener("change",e=>{
+  if(!e.target.classList.contains("dpick"))return;
+  e.target.closest(".doc").classList.toggle("sel",e.target.checked);
+  const box=document.getElementById("docs");
+  box.classList.toggle("has-pick",!!box.querySelector(".doc.sel"));
+});
+async function copyText(){
+  const m=document.getElementById("cpmsg");
+  try{await navigator.clipboard.writeText(lastText+docText());m.textContent="コピーしました。";}
+  catch(_){const t=document.createElement("textarea");t.value=lastText+docText();document.body.appendChild(t);t.select();
+    try{document.execCommand("copy");m.textContent="コピーしました。";}catch(__){m.textContent="コピーできませんでした。";}t.remove();}
+}
+document.addEventListener("click",e=>{
+  const mk=e.target.closest("[data-mk]"); if(mk){makeSheet(mk.dataset.mk);return;}
+  const cl=e.target.closest("[data-clr]"); if(cl){const sec=document.getElementById(cl.dataset.clr);sec.querySelectorAll("input").forEach(i=>i.checked=false);sec.querySelector("ul").dispatchEvent(new Event("change"));return;}
+  if(e.target.closest("#bk")){document.body.classList.remove("sheet-mode");document.getElementById("sheet").classList.add("hidden");window.scrollTo(0,0);return;}
+  if(e.target.closest("#cp")){copyText();return;}
+  if(e.target.closest("#pr")){window.print();}
+});
 const docs=[["佐原 博之","さはらファミリークリニック","石崎町ヲ部13番地1","52-3765"],["丸山 宏弘","恵寿総合病院","富岡町94番地","52-3211"],["円山 篤人","円山医院","府中町68番地3","52-3400"],["北村 勝","北村病院","御祓町26番地5","52-1173"],["西村 正史","西メンタルクリニック","神明町1番地ミオ・クル1階","57-5585"],["川北 慎一","恵寿総合病院","富岡町94番地","52-3211"],["辻口 大","辻口医院","中島1丁目2番地","66-0118"],["飛田 研二","浜野クリニック","小島町ニ部50番地1","52-3261"],["時國 信弘","浜野介護医療院","津向町野中20-1","52-3262"],["真智 俊彦","能登島診療所","能登島向田町ろ部8番地1","84-1014"],["橋井 美奈子","七尾病院","松百町ハ部3-1","53-1890"],["東 壮太郎","恵寿総合病院","富岡町94番地","52-3211"]];
 document.getElementById("docs").innerHTML=docs.map(([dr,cl,ad,tel])=>{
   const full="0767-"+tel, q=encodeURIComponent("石川県七尾市"+ad+" "+cl);
-  return `<div class="doc"><div class="dr">${dr} 医師</div><div class="cl">${cl}</div><div class="ad">七尾市${ad}</div><div class="tel">TEL：${full}</div><div class="btns noprint"><a class="btn call" href="tel:${full.replace(/-/g,"")}">📞 電話する</a><a class="btn map" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">📍 地図で見る</a></div></div>`;
+  return `<div class="doc"><div class="dr">${dr} 医師</div><div class="cl">${cl}</div><div class="ad">七尾市${ad}</div><div class="tel">TEL：${full}</div><label class="pick noprint"><input type="checkbox" class="dpick"> 印刷に載せる</label><div class="btns noprint"><a class="btn call" href="tel:${full.replace(/-/g,"")}">📞 電話する</a><a class="btn map" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">📍 地図で見る</a></div></div>`;
 }).join("");
 document.querySelectorAll(".choose button").forEach(b=>b.addEventListener("click",()=>{
   const t=b.dataset.t;
