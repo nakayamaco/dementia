@@ -103,13 +103,13 @@ ul.list li label{border-bottom:1px solid #999}
   <p class="hint" id="hint">まず、チェックする対象を選んでください。</p>
 
   <section id="self" class="card self hidden">
-    <div class="title"><h2>自分のための認知症チェック</h2><span>記入日：　　年　　月　　日</span></div>
+    <div class="title"><h2>自分のための認知症チェック</h2><span class="today">記入日：</span></div>
     <ul class="list" data-list></ul>
     <div class="result" aria-live="polite"></div>
   </section>
 
   <section id="fam" class="card fam hidden">
-    <div class="title"><h2>ご家族のための認知症チェック</h2><span>記入日：　　年　　月　　日</span></div>
+    <div class="title"><h2>ご家族のための認知症チェック</h2><span class="today">記入日：</span></div>
     <ul class="list" data-list></ul>
     <div class="result" aria-live="polite"></div>
   </section>
@@ -169,6 +169,8 @@ for(const k of ["self","fam"]){
   ul.addEventListener("change",upd); upd();
   res.insertAdjacentHTML("afterend",'<div class="btns noprint" style="margin-top:12px"><button class="btn call" data-mk="'+k+'">チェック結果シートを作成する</button><button class="btn map" data-clr="'+k+'">入力をクリア</button></div>');
 }
+const todayStr=()=>new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
+document.querySelectorAll(".today").forEach(e=>e.textContent="記入日："+todayStr());
 const names={self:"自分のための認知症チェック結果",fam:"ご家族のための認知症チェック結果"};
 let lastText="";
 function checkedOf(k){return [...document.querySelectorAll("#"+k+" input")].map((i,x)=>i.checked?items[k][x]:null).filter(Boolean);}
