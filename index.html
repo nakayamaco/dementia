@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>認知症の気づきのチェックリスト</title>
-<meta name="claude:search" content="認知症の気づきのチェックリスト。「自分のため」「ご家族のため」を選んでチェックし、相談先や七尾市内の認知症サポート医の一覧を確認できます。印刷用のレイアウトに対応した、オレンジ色の見やすいチェックシートです。">
+<title>認知症の気づきのチェックリスト（七尾市）</title>
+<meta name="claude:search" content="七尾市の認知症の気づきのチェックリスト。「自分のため」「ご家族のため」を選んでチェックし、相談先や七尾市内の認知症サポート医の一覧を確認できます。印刷用のレイアウトに対応した、オレンジ色の見やすいチェックシートです。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#fffaf2;--card:#fff;--text:#2b2118;--muted:#6b5d50;--accent:#f0a500;--head:#ffbf00;--self:#e0306e;--fam:#1c6fc2;--line:#e6d9c6;--ok:#fff3d6;
@@ -23,6 +23,16 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Sans"
 .choose button[data-t=fam]{border-color:var(--fam);color:var(--fam)}
 .choose button[aria-pressed=true][data-t=self]{background:var(--self);color:#fff}
 .choose button[aria-pressed=true][data-t=fam]{background:var(--fam);color:#fff}
+.choose button{transition:background .2s,color .2s,transform .12s,box-shadow .2s;box-shadow:0 3px 0 var(--line)}
+.choose button:active{transform:translateY(3px) scale(.96);box-shadow:0 0 0 var(--line)}
+.choose button:focus-visible{outline:3px solid var(--head);outline-offset:3px}
+@media (hover:hover){
+.choose button[data-t=self]:hover{background:var(--self);color:#fff}
+.choose button[data-t=fam]:hover{background:var(--fam);color:#fff}
+.choose button[aria-pressed=true][data-t=self]:hover{background:var(--card);color:var(--self)}
+.choose button[aria-pressed=true][data-t=fam]:hover{background:var(--card);color:var(--fam)}
+}
+@media (prefers-reduced-motion:reduce){.choose button{transition:none}}
 .hint{text-align:center;color:var(--muted);margin:0 0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:20px}
 .title{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:8px}
